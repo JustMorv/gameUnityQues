@@ -20,18 +20,24 @@ namespace Esper.FeelSpeak.Editor
 
         public void OnPreprocessBuild(BuildReport report)
         {
+            var settings = FeelSpeak.Settings;
+            if (!settings)
+                settings = FeelSpeakSettingsEditorWindow.GetOrCreateSettings();
+            if (!settings)
+                throw new BuildFailedException("Feel Speak settings could not be loaded or created.");
+
             FeelSpeakDatabase.isBuilding = true;
 
-            if (report.summary.platform == BuildTarget.WebGL && FeelSpeak.Settings.databaseType == Settings.FeelSpeakSettings.DatabaseType.SQLite)
+            if (report.summary.platform == BuildTarget.WebGL && settings.databaseType == Settings.FeelSpeakSettings.DatabaseType.SQLite)
             {
                 if (EditorUtility.DisplayDialog("Feel Speak Warning", "You're building for WebGL, but the database is set to SQLite. " +
                     "WebGL does not support SQLite. Switch to MDB?", "Yes", "No"))
                 {
-                    FeelSpeak.Settings.databaseType = Settings.FeelSpeakSettings.DatabaseType.MDB;
-                    EditorUtility.SetDirty(FeelSpeak.Settings);
+                    settings.databaseType = Settings.FeelSpeakSettings.DatabaseType.MDB;
+                    EditorUtility.SetDirty(settings);
                 }
             }
-            else if (FeelSpeak.Settings.databaseType != Settings.FeelSpeakSettings.DatabaseType.MDB)
+            else if (settings.databaseType != Settings.FeelSpeakSettings.DatabaseType.MDB)
             {
                 FeelSpeakDatabase.isBuilding = false;
                 return;
@@ -46,7 +52,7 @@ namespace Esper.FeelSpeak.Editor
                 AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(item));
             }
 
-            var path = Path.Combine(AssetSearch.FolderOf<TextAsset>("FeelSpeakIdentifier"), "Resources", "FeelSpeakResources", $"{FeelSpeak.Settings.databaseName}.asset");
+            var path = Path.Combine(AssetSearch.FolderOf<TextAsset>("FeelSpeakIdentifier"), "Resources", "FeelSpeakResources", $"{settings.databaseName}.asset");
             var db = MemoryDatabase.CreateIfNotExists(path);
 
             FeelSpeakDatabase.PopulateMemoryDatabase(db);
