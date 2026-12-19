@@ -225,6 +225,7 @@ public sealed class Level3GameFlow : MonoBehaviour
         {
             stage = Stage.Loading;
             ApplyControlState();
+            LevelProgress.CompleteLevel(3);
             LevelTransitionScreen.Begin("level4", transitionBackground, russianFont, "Лаборатория");
         }
         else if (stage == Stage.FindComputer && interactPressed &&

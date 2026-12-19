@@ -9,6 +9,9 @@ public sealed class MainMenuFlow : MonoBehaviour
 {
     [SerializeField] private Texture2D menuBackground;
     [SerializeField] private Texture2D transitionBackground;
+    [SerializeField] private Texture2D levelPreview;
+    [Tooltip("Отдельные превью уровней 1–4. Если элемент пуст, используется Level Preview.")]
+    [SerializeField] private Texture2D[] levelPreviews = new Texture2D[4];
     [SerializeField] private Font russianFont;
 
     private CanvasGroup panelGroup;
@@ -16,6 +19,8 @@ public sealed class MainMenuFlow : MonoBehaviour
     private RectTransform titleRect;
     private Button startButton;
     private Button exitButton;
+    private Button loadButton;
+    private GameObject levelsPanel;
     private bool leaving;
     private float introTime;
 
@@ -92,8 +97,11 @@ public sealed class MainMenuFlow : MonoBehaviour
             new Color(1f, .91f, .73f), new Vector2(0, 188), new Vector2(720, 150));
         Label("Подзаголовок", "Новогоднее приключение по мирам кода", panelRect, 27,
             new Color(.84f, .94f, .98f), new Vector2(0, 75), new Vector2(700, 55));
-        startButton = MakeButton("НАЧАТЬ", panelRect, new Vector2(0, -38), StartGame);
-        exitButton = MakeButton("ВЫХОД", panelRect, new Vector2(0, -152), ExitGame);
+        startButton = MakeButton("НАЧАТЬ", panelRect, new Vector2(0, -20), StartGame);
+        loadButton = MakeButton("ЗАГРУЗИТЬ УРОВЕНЬ", panelRect, new Vector2(0, -112), ShowLevels);
+        exitButton = MakeButton("ВЫХОД", panelRect, new Vector2(0, -204), ExitGame);
+
+        BuildLevelSelection(canvasObject.transform);
 
         GameObject eventSystem = new GameObject("Menu EventSystem", typeof(EventSystem),
             typeof(InputSystemUIInputModule));
@@ -169,6 +177,70 @@ public sealed class MainMenuFlow : MonoBehaviour
         if (!leaving) StartCoroutine(Leave(true));
     }
 
+    private void ShowLevels()
+    {
+        levelsPanel.SetActive(true);
+        EventSystem.current.SetSelectedGameObject(levelsPanel.GetComponentInChildren<Button>().gameObject);
+    }
+
+    private void BuildLevelSelection(Transform canvasRoot)
+    {
+        levelsPanel = Panel("Выбор уровня", canvasRoot, new Color(.015f, .045f, .09f, .98f),
+            new Vector2(.5f, .5f), Vector2.zero, new Vector2(1500, 800)).gameObject;
+        Label("Заголовок уровней", "ВЫБЕРИ УРОВЕНЬ", levelsPanel.transform, 46,
+            new Color(1f, .87f, .62f), new Vector2(0, 330), new Vector2(900, 70));
+
+        string[] titles = { "1. ГОРОД ПЕРЕМЕННЫХ", "2. ЛЕС УСЛОВИЙ", "3. МИР ЦИКЛОВ", "4. ЛАБОРАТОРИЯ" };
+        for (int i = 0; i < LevelProgress.LevelCount; i++)
+        {
+            int level = i + 1;
+            bool unlocked = LevelProgress.IsUnlocked(level);
+            RectTransform card = Panel("Уровень " + level, levelsPanel.transform,
+                unlocked ? new Color(.08f, .18f, .27f, 1f) : new Color(.055f, .07f, .09f, 1f),
+                new Vector2(.5f, .5f), new Vector2(-525 + i * 350, 5), new Vector2(315, 500));
+
+            GameObject preview = new GameObject("Превью", typeof(RectTransform), typeof(RawImage));
+            preview.transform.SetParent(card, false);
+            RectTransform previewRect = preview.GetComponent<RectTransform>();
+            previewRect.anchorMin = previewRect.anchorMax = new Vector2(.5f, .5f);
+            previewRect.sizeDelta = new Vector2(285, 285);
+            previewRect.anchoredPosition = new Vector2(0, 65);
+            RawImage previewImage = preview.GetComponent<RawImage>();
+            Texture2D selectedPreview = levelPreviews != null && i < levelPreviews.Length && levelPreviews[i]
+                ? levelPreviews[i] : levelPreview;
+            previewImage.texture = selectedPreview ? selectedPreview : menuBackground;
+            previewImage.color = unlocked ? Color.white : new Color(.28f, .31f, .34f, 1f);
+            previewImage.raycastTarget = false;
+
+            Label("Название", titles[i], card, 24, unlocked ? Color.white : new Color(.55f, .58f, .62f),
+                new Vector2(0, -120), new Vector2(285, 70));
+            Label("Статус", unlocked ? "ОТКРЫТ" : "✕  ЗАМОК", card, 23,
+                unlocked ? new Color(.55f, 1f, .72f) : new Color(.75f, .76f, .78f),
+                new Vector2(0, -176), new Vector2(270, 42));
+
+            Image cardImage = card.GetComponent<Image>();
+            cardImage.raycastTarget = unlocked;
+            if (unlocked)
+            {
+                Button cardButton = card.gameObject.AddComponent<Button>();
+                cardButton.targetGraphic = cardImage;
+                cardButton.onClick.AddListener(() => LoadLevel(level));
+            }
+        }
+
+        Button close = MakeButton("НАЗАД", levelsPanel.transform, new Vector2(0, -335), () => levelsPanel.SetActive(false));
+        levelsPanel.SetActive(false);
+    }
+
+    private void LoadLevel(int level)
+    {
+        if (leaving || !LevelProgress.IsUnlocked(level)) return;
+        levelsPanel.SetActive(false);
+        leaving = true;
+        startButton.interactable = loadButton.interactable = exitButton.interactable = false;
+        LevelTransitionScreen.Begin("level" + level, transitionBackground, russianFont, "Уровень " + level);
+    }
+
     private void ExitGame()
     {
         if (!leaving) StartCoroutine(Leave(false));
@@ -178,6 +250,7 @@ public sealed class MainMenuFlow : MonoBehaviour
     {
         leaving = true;
         startButton.interactable = false;
+        loadButton.interactable = false;
         exitButton.interactable = false;
         float elapsed = 0f;
         float from = panelGroup.alpha;

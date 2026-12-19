@@ -296,6 +296,7 @@ public sealed class Level2GameFlow : MonoBehaviour
             if (close && interactPressed)
             {
                 stage = Stage.Loading;
+                LevelProgress.CompleteLevel(2);
                 LevelTransitionScreen.Begin("level3", transitionBackground, russianFont,
                     "Перевёрнутая комната");
                 return;

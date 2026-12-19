@@ -25,6 +25,7 @@ public sealed class RiftEnvironmentObject : MonoBehaviour
     private float transitionSeconds = 1f;
     private bool atRest;
     private Vector3 pushOffset;
+    private bool colliderStatesCaptured;
 
     public int RestoreGroup => restoreGroup;
     public float BrokenAmount => amount;
@@ -67,9 +68,7 @@ public sealed class RiftEnvironmentObject : MonoBehaviour
     {
         originalPosition = transform.localPosition;
         originalRotation = transform.localRotation;
-        colliders = GetComponentsInChildren<Collider>(true);
-        colliderStates = new bool[colliders.Length];
-        for (int i = 0; i < colliders.Length; i++) colliderStates[i] = colliders[i].enabled;
+        CaptureColliderStates();
         renderers = GetComponentsInChildren<Renderer>();
         body = GetComponent<Rigidbody>();
         phase = Mathf.Abs(transform.position.x * 0.13f + transform.position.z * 0.07f);
@@ -92,12 +91,9 @@ public sealed class RiftEnvironmentObject : MonoBehaviour
 
     public void SetBroken(bool broken, float seconds = 1.5f)
     {
-        if (broken)
-        {
-            colliders = GetComponentsInChildren<Collider>(true);
-            colliderStates = new bool[colliders.Length];
-            for (int i = 0; i < colliders.Length; i++) colliderStates[i] = colliders[i].enabled;
-        }
+        // Never capture again while broken: those colliders are intentionally disabled and
+        // remembering that state would make buildings non-solid after restoration.
+        if (!colliderStatesCaptured) CaptureColliderStates();
         if (!body) body = GetComponent<Rigidbody>();
         target = broken ? 1f : 0f;
         if (broken) { atRest = false; pushOffset = Vector3.zero; }
@@ -155,6 +151,15 @@ public sealed class RiftEnvironmentObject : MonoBehaviour
     }
 
     private void RestoreColliders() => SetColliders(true);
+
+    private void CaptureColliderStates()
+    {
+        colliders = GetComponentsInChildren<Collider>(true);
+        colliderStates = new bool[colliders.Length];
+        for (int i = 0; i < colliders.Length; i++)
+            colliderStates[i] = colliders[i] && colliders[i].enabled;
+        colliderStatesCaptured = true;
+    }
 
     private void SetRenderers(bool enabled)
     {

@@ -350,10 +350,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2695551bdd92473490fe57d2eccd4ef7, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   menuBackground: {fileID: 2800000, guid: 16e388e1a563abd1c940f25398f9af16, type: 3}
   transitionBackground: {fileID: 2800000, guid: 150df5ed0ace3264ab38bc6c45ede59c, type: 3}
+  levelPreview: {fileID: 2800000, guid: d2bf3e2905d725344bc0976c712154e5, type: 3}
+  levelPreviews:
+  - {fileID: 2800000, guid: 7924af54b4a8a334f83da6b59783c51b, type: 3}
+  - {fileID: 2800000, guid: 953578a1f740636459260379e6b6511d, type: 3}
+  - {fileID: 2800000, guid: d2bf3e2905d725344bc0976c712154e5, type: 3}
+  - {fileID: 2800000, guid: 36def9e481318f84c8004639d6a2eeb4, type: 3}
   russianFont: {fileID: 12800000, guid: e3265ab4bf004d28a9537516768c1c75, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

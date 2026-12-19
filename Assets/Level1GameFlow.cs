@@ -197,6 +197,7 @@ public sealed class Level1GameFlow : MonoBehaviour
         {
             if (FlatDistance(playerController.transform.position, portal.position) < 2.4f)
             {
+                LevelProgress.CompleteLevel(1);
                 stage = Stage.Transitioning;
                 objectiveText.text = "Переход в следующий мир...";
                 ApplyControlState();
